@@ -115,6 +115,7 @@ export async function createWaSocket(
     printQRInTerminal: false,
     browser: ["openclaw", "cli", VERSION],
     syncFullHistory: false,
+    shouldSyncHistoryMessage: () => false,
     markOnlineOnConnect: false,
   });
 
