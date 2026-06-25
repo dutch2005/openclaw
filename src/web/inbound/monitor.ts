@@ -394,8 +394,20 @@ export async function monitorWebInbox(options: {
     }
   };
 
-  const handleMessagesUpsert = async (upsert: { type?: string; messages?: Array<WAMessage> }) => {
+  const handleMessagesUpsert = async (upsert: {
+    type?: string;
+    messages?: Array<WAMessage>;
+    requestId?: string;
+  }) => {
     if (upsert.type !== "notify" && upsert.type !== "append") {
+      return;
+    }
+    // Drop events with requestId (spoof indicator per advisory GHSA-qvv5-jq5g-4cgg)
+    if (upsert.requestId) {
+      inboundLogger.warn(
+        { requestId: upsert.requestId },
+        "dropping messages.upsert with requestId (potential spoof)",
+      );
       return;
     }
     for (const msg of upsert.messages ?? []) {
@@ -473,7 +485,7 @@ export async function monitorWebInbox(options: {
           ev.removeListener("messages.upsert", messagesUpsertHandler);
           ev.removeListener("connection.update", connectionUpdateHandler);
         }
-        sock.ws?.close();
+        void sock.ws?.close();
       } catch (err) {
         logVerbose(`Socket close failed: ${String(err)}`);
       }
